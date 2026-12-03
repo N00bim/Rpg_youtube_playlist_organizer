@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Mesa Sonora — controle suas trilhas de RPG com playlists, tags e transições suaves." />
+  <title>Mesa Sonora — trilhas para RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Mesa Sonora, início"><span class="brand-mark">♬</span><span>Mesa <i>Sonora</i></span></a>
+      <div class="session-chip"><span class="pulse"></span> SESSÃO EM ANDAMENTO</div>
+      <button id="newPlaylist" class="button button-primary">+ Nova playlist</button>
+    </header>
+
+    <section class="welcome">
+      <div><p class="eyebrow">SEU AMBIENTE DE CAMPANHA</p><h1>A trilha certa, no<br /><em>momento certo.</em></h1></div>
+      <div class="welcome-note">Construa a atmosfera da sua mesa.<br />Sem vídeos, sem distrações.</div>
+    </section>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="side-heading"><span>PLAYLISTS</span><button id="sidebarNew" title="Criar playlist" aria-label="Criar playlist">+</button></div>
+        <nav id="playlistList" class="playlist-list" aria-label="Playlists"></nav>
+        <div class="sidebar-footer"><span id="trackTotal">0 faixas</span><button id="manageTags">Gerenciar tags</button></div>
+      </aside>
+
+      <section class="content">
+        <div class="playlist-head"><div><p id="activeCount" class="eyebrow"></p><h2 id="activePlaylist">—</h2></div><button id="addTrack" class="button button-dark">+ Adicionar música</button></div>
+        <div id="tagFilters" class="tag-filters" aria-label="Filtrar por tag"></div>
+        <div id="emptyState" class="empty-state"><div class="empty-icon">♫</div><h3>Esta playlist está em silêncio</h3><p>Adicione uma música com um link do YouTube para começar.</p><button class="button button-primary empty-add">Adicionar música</button></div>
+        <ol id="trackList" class="track-list" aria-label="Músicas"></ol>
+      </section>
+    </div>
+  </main>
+
+  <section class="player-bar" aria-label="Player de música">
+    <div class="now-playing"><div class="cover"><span>♬</span></div><div><p id="nowTitle">Nenhuma música selecionada</p><small id="nowMeta">Escolha uma faixa para começar</small></div></div>
+    <div class="transport"><div class="transport-controls"><button id="previous" aria-label="Anterior">↶</button><button id="playToggle" class="play" aria-label="Tocar">▶</button><button id="next" aria-label="Próxima">↷</button></div><div class="progress-line"><span id="elapsed">0:00</span><input id="progress" type="range" min="0" max="100" value="0" aria-label="Progresso da música" /><span id="duration">0:00</span></div></div>
+    <div class="player-options"><label class="transition"><input id="transitionToggle" type="checkbox" checked /><span class="switch"></span><span>Transição<br /><small>suave</small></span></label><div class="volume">◖ <input id="volume" type="range" min="0" max="100" value="70" aria-label="Volume" /> ◗</div></div>
+  </section>
+  <div id="youtubePlayers" aria-hidden="true"></div>
+  <div id="modalRoot"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="app.js"></script>
+</body>
+</html>
