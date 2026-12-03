@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rpg Music Controler
+Comment=Iniciar o servidor e abrir o Rpg Music Controler
+Exec=/home/pedro/dados/Repositorios/Rpg_youtube_playlist_organizer/iniciar.sh
+Terminal=true
+Icon=audio-x-generic
+Categories=AudioVideo;Audio;

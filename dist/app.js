@@ -1,27 +1,112 @@
+// Shared state and rendering hooks used by the feature scripts.
+// Keep the storage key and backup structure stable for existing users.
+const renderHooks = [];
+function onRender(callback) { renderHooks.push(callback); }
+
 const STORAGE_KEY = 'mesa-sonora-v1';
-const demo = { tags:['Combate','Taverna','Exploração','Mistério','Melancolia'], transition:true, playlists:[{id:'ambientacao',name:'Ambientação',tracks:[]},{id:'combate',name:'Combate',tracks:[]},{id:'npc',name:'NPCs',tracks:[]},{id:'sessoes',name:'Sessões especiais',tracks:[]}], activePlaylist:'ambientacao', activeTags:[], current:null, volume:70 };
-let state = load(); let playerA, playerB, activePlayer = 'a', apiReady = false, progressTimer, fadeTimer;
-const $ = s => document.querySelector(s); const $$ = s => [...document.querySelectorAll(s)];
-function load(){try{return {...demo,...JSON.parse(localStorage.getItem(STORAGE_KEY))}}catch{return structuredClone(demo)}}
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render()}
-function uid(){return Math.random().toString(36).slice(2,9)}
-function active(){return state.playlists.find(p=>p.id===state.activePlaylist)}
-function getTrack(id=state.current){return active()?.tracks.find(t=>t.id===id) || state.playlists.flatMap(p=>p.tracks).find(t=>t.id===id)}
-function extractId(url){const match=url.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/)([\w-]{11})/);return match?.[1]}
-function titleFromUrl(url){try{return new URL(url).hostname.includes('youtu')?'Trilha do YouTube':'Nova trilha'}catch{return 'Nova trilha'}}
-function render(){const list=$('#playlistList'), pl=active(); list.innerHTML=state.playlists.map(p=>`<button class="playlist-item ${p.id===state.activePlaylist?'active':''}" data-playlist="${p.id}"><span>${esc(p.name)}</span><small>${p.tracks.length}</small></button>`).join(''); $('#activePlaylist').textContent=pl?.name||'Playlist'; $('#activeCount').textContent=`${pl?.tracks.length||0} FAIXAS`; $('#trackTotal').textContent=`${state.playlists.reduce((n,p)=>n+p.tracks.length,0)} faixas`;
- const filters=$('#tagFilters'); filters.innerHTML=state.tags.map(t=>`<button class="tag-chip ${state.activeTags.includes(t)?'active':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join(''); const tracks=(pl?.tracks||[]).filter(t=>!state.activeTags.length || state.activeTags.every(tag=>t.tags.includes(tag))); $('#emptyState').hidden=tracks.length>0; $('#trackList').innerHTML=tracks.map((t,i)=>`<li class="track ${t.id===state.current?'playing':''}" data-track="${t.id}"><span class="track-number">${String(i+1).padStart(2,'0')}</span><div class="track-main"><strong>${esc(t.title)}</strong><span>${esc(t.artist||'YouTube')}</span></div><div class="track-tags">${t.tags.map(x=>`<span class="track-tag">${esc(x)}</span>`).join('')}</div><button class="track-actions" data-remove="${t.id}" title="Remover música">×</button></li>`).join(''); const now=getTrack(); $('#nowTitle').textContent=now?.title||'Nenhuma música selecionada'; $('#nowMeta').textContent=now?.artist||'Escolha uma faixa para começar'; $('#transitionToggle').checked=state.transition; $('#volume').value=state.volume; }
-function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function toast(text){const el=$('#toast');el.textContent=text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
-function modal(html){$('#modalRoot').innerHTML=`<div class="modal-backdrop"><form class="modal">${html}</form></div>`;$('.modal-backdrop').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});$('.button-cancel')?.addEventListener('click',closeModal)} function closeModal(){$('#modalRoot').innerHTML=''}
-function openPlaylist(){modal(`<h2>Nova playlist</h2><p>Separe os climas da sua campanha em coleções rápidas.</p><div class="field"><label for="playlistName">NOME DA PLAYLIST</label><input id="playlistName" required autofocus placeholder="Ex.: Ruínas antigas" maxlength="40"></div><div class="modal-actions"><button type="button" class="button button-cancel">Cancelar</button><button class="button button-primary">Criar playlist</button></div>`);$('.modal').addEventListener('submit',e=>{e.preventDefault();const name=$('#playlistName').value.trim();if(!name)return;const p={id:uid(),name,tracks:[]};state.playlists.push(p);state.activePlaylist=p.id;save();closeModal();toast('Playlist criada')})}
-function openTrack(){if(!active())return;modal(`<h2>Adicionar música</h2><p>Cole um link de vídeo, Short ou youtu.be. O vídeo não aparece durante a reprodução.</p><div class="field"><label for="trackTitle">TÍTULO</label><input id="trackTitle" required autofocus placeholder="Ex.: Floresta à meia-noite" maxlength="70"></div><div class="field"><label for="trackUrl">LINK DO YOUTUBE</label><input id="trackUrl" required placeholder="https://www.youtube.com/watch?v=..." type="url"></div><div class="field"><label>TAGS</label><div class="tag-picker">${state.tags.map(t=>`<label class="tag-check"><input type="checkbox" value="${esc(t)}">${esc(t)}</label>`).join('')}</div></div><div class="modal-actions"><button type="button" class="button button-cancel">Cancelar</button><button class="button button-primary">Adicionar</button></div>`);$('#trackUrl').addEventListener('blur',e=>{if(!$('#trackTitle').value)$('#trackTitle').value=titleFromUrl(e.target.value)});$('.modal').addEventListener('submit',e=>{e.preventDefault();const url=$('#trackUrl').value.trim(),videoId=extractId(url);if(!videoId){toast('Use um link válido do YouTube');return}active().tracks.push({id:uid(),title:$('#trackTitle').value.trim(),artist:'YouTube',url,videoId,tags:$$('.tag-check input:checked').map(x=>x.value)});save();closeModal();toast('Música adicionada à playlist')})}
-function manageTags(){modal(`<h2>Suas tags</h2><p>Crie etiquetas para organizar e filtrar suas trilhas.</p><div id="tagManager" class="tag-picker">${state.tags.map(t=>`<span class="tag-check">${esc(t)} <button type="button" data-delete-tag="${esc(t)}" aria-label="Excluir ${esc(t)}">×</button></span>`).join('')}</div><div class="field"><label for="newTag">NOVA TAG</label><input id="newTag" placeholder="Ex.: Tensão" maxlength="24"></div><div class="modal-actions"><button type="button" class="button button-cancel">Fechar</button><button class="button button-primary" id="addTag">Adicionar tag</button></div>`);$('#addTag').addEventListener('click',()=>{const value=$('#newTag').value.trim();if(value&&!state.tags.includes(value)){state.tags.push(value);save();manageTags()}});$$('[data-delete-tag]').forEach(b=>b.addEventListener('click',()=>{const tag=b.dataset.deleteTag;state.tags=state.tags.filter(t=>t!==tag);state.playlists.forEach(p=>p.tracks.forEach(t=>t.tags=t.tags.filter(x=>x!==tag)));save();manageTags()}))}
-window.onYouTubeIframeAPIReady=()=>{apiReady=true;playerA=createPlayer('yt-a');playerB=createPlayer('yt-b')}; function createPlayer(id){const node=document.createElement('div');node.id=id;$('#youtubePlayers').append(node);return new YT.Player(id,{height:'1',width:'1',playerVars:{playsinline:1,controls:0,rel:0},events:{onStateChange:onState}})}
-function curPlayer(){return activePlayer==='a'?playerA:playerB} function idlePlayer(){return activePlayer==='a'?playerB:playerA}
-function onState(e){if(e.data===YT.PlayerState.ENDED)next();if(e.data===YT.PlayerState.PLAYING){$('#playToggle').textContent='❚❚';startProgress()}}
-function playTrack(id){const track=getTrack(id);if(!track)return;if(!apiReady){toast('O player do YouTube ainda está carregando');return}const previous=state.current;state.current=track.id; save(); const old=curPlayer(), nextP=idlePlayer(); clearInterval(fadeTimer); if(previous && state.transition && old?.getPlayerState?.()===YT.PlayerState.PLAYING){nextP.loadVideoById(track.videoId);nextP.setVolume(0);setTimeout(()=>{nextP.playVideo();let v=0;fadeTimer=setInterval(()=>{v+=5;nextP.setVolume(Math.min(state.volume,v));old.setVolume(Math.max(0,state.volume-v));if(v>=state.volume){clearInterval(fadeTimer);old.stopVideo();activePlayer=activePlayer==='a'?'b':'a'}},120)},400)}else{old.loadVideoById(track.videoId);old.setVolume(state.volume);old.playVideo()}}
-function toggle(){const p=curPlayer();if(!state.current){const first=active()?.tracks[0];if(first)playTrack(first.id);else toast('Adicione uma música primeiro');return}if(p.getPlayerState()===YT.PlayerState.PLAYING){p.pauseVideo();$('#playToggle').textContent='▶'}else p.playVideo()}
-function next(){const tracks=active()?.tracks||[],i=tracks.findIndex(t=>t.id===state.current);if(tracks.length)playTrack(tracks[(i+1+tracks.length)%tracks.length].id)}function previous(){const tracks=active()?.tracks||[],i=tracks.findIndex(t=>t.id===state.current);if(tracks.length)playTrack(tracks[(i-1+tracks.length)%tracks.length].id)}function startProgress(){clearInterval(progressTimer);progressTimer=setInterval(()=>{const p=curPlayer();if(!p?.getDuration)return;const d=p.getDuration()||0,c=p.getCurrentTime()||0;$('#progress').value=d?c/d*100:0;$('#elapsed').textContent=format(c);$('#duration').textContent=format(d)},800)}function format(s){s=Math.floor(s||0);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
-$('#newPlaylist').onclick=openPlaylist;$('#sidebarNew').onclick=openPlaylist;$('#addTrack').onclick=openTrack;$('.empty-add').onclick=openTrack;$('#manageTags').onclick=manageTags;$('#playToggle').onclick=toggle;$('#previous').onclick=previous;$('#next').onclick=next;$('#transitionToggle').onchange=e=>{state.transition=e.target.checked;save();toast(e.target.checked?'Transição suave ativada':'Transição suave desativada')};$('#volume').oninput=e=>{state.volume=+e.target.value;curPlayer()?.setVolume(state.volume);localStorage.setItem(STORAGE_KEY,JSON.stringify(state))};$('#progress').oninput=e=>{const p=curPlayer(),d=p?.getDuration?.();if(d)p.seekTo(d*e.target.value/100,true)};
-$('#playlistList').onclick=e=>{const btn=e.target.closest('[data-playlist]');if(btn){state.activePlaylist=btn.dataset.playlist;state.activeTags=[];save()}};$('#tagFilters').onclick=e=>{const btn=e.target.closest('[data-tag]');if(btn){const tag=btn.dataset.tag;state.activeTags=state.activeTags.includes(tag)?state.activeTags.filter(t=>t!==tag):[...state.activeTags,tag];render()}};$('#trackList').onclick=e=>{const remove=e.target.closest('[data-remove]');if(remove){const p=active();p.tracks=p.tracks.filter(t=>t.id!==remove.dataset.remove);if(state.current===remove.dataset.remove)state.current=null;save();return}const row=e.target.closest('[data-track]');if(row)playTrack(row.dataset.track)};render();
+const demo = {
+  tags: ['Combate', 'Taverna', 'Exploração', 'Mistério', 'Melancolia'],
+  transition: true,
+  playlists: [
+    { id: 'ambientacao', name: 'Ambientação', tracks: [] },
+    { id: 'combate', name: 'Combate', tracks: [] },
+    { id: 'npc', name: 'NPCs', tracks: [] },
+    { id: 'sessoes', name: 'Sessões especiais', tracks: [] }
+  ],
+  activePlaylist: 'ambientacao',
+  activeTags: [],
+  current: null,
+  volume: 70
+};
+
+let state = load();
+let playerA, playerB, activePlayer = 'a', apiReady = false, progressTimer, fadeTimer;
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+
+function load() {
+  try { return { ...demo, ...JSON.parse(localStorage.getItem(STORAGE_KEY)) }; }
+  catch { return structuredClone(demo); }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  render();
+}
+
+function uid() { return Math.random().toString(36).slice(2, 9); }
+function active() { return state.playlists.find(playlist => playlist.id === state.activePlaylist); }
+function filteredTracks() {
+  return (active()?.tracks || []).filter(track => state.activeTags.every(tag => track.tags.includes(tag)));
+}
+function getTrack(id = state.current) {
+  return active()?.tracks.find(track => track.id === id) ||
+    state.playlists.flatMap(playlist => playlist.tracks).find(track => track.id === id);
+}
+function extractId(url) {
+  const match = url.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/)([\w-]{11})/);
+  return match?.[1];
+}
+function titleFromUrl(url) {
+  try { return new URL(url).hostname.includes('youtu') ? 'Trilha do YouTube' : 'Nova trilha'; }
+  catch { return 'Nova trilha'; }
+}
+
+function render() {
+  const list = $('#playlistList');
+  const playlist = active();
+  list.innerHTML = state.playlists.map(item =>
+    `<button class="playlist-item ${item.id === state.activePlaylist ? 'active' : ''}" data-playlist="${item.id}"><span>${esc(item.name)}</span><small>${item.tracks.length}</small></button>`
+  ).join('');
+
+  $('#activePlaylist').textContent = playlist?.name || 'Nenhuma playlist';
+  $('#deletePlaylist').disabled = !playlist;
+  $('#addTrack').disabled = !playlist;
+  $('.empty-add').disabled = !playlist;
+  $('#emptyState h3').textContent = playlist ? 'Esta playlist está em silêncio' : 'Crie uma playlist para começar';
+  $('#emptyState p').textContent = playlist
+    ? 'Adicione uma música com um link do YouTube para começar.'
+    : 'Use o botão Nova playlist para criar sua primeira coleção.';
+  $('#activeCount').textContent = `${playlist?.tracks.length || 0} FAIXAS`;
+  $('#trackTotal').textContent = `${state.playlists.reduce((total, item) => total + item.tracks.length, 0)} faixas`;
+
+  $('#tagFilters').innerHTML = state.tags.map(tag =>
+    `<button class="tag-chip ${state.activeTags.includes(tag) ? 'active' : ''}" data-tag="${esc(tag)}">${esc(tag)}</button>`
+  ).join('');
+  const tracks = (playlist?.tracks || []).filter(track =>
+    !state.activeTags.length || state.activeTags.every(tag => track.tags.includes(tag))
+  );
+  $('#emptyState').hidden = tracks.length > 0;
+  $('#trackList').innerHTML = tracks.map((track, index) =>
+    `<li class="track ${track.id === state.current ? 'playing' : ''}" data-track="${esc(track.id)}"><span class="track-number">${String(index + 1).padStart(2, '0')}</span><div class="track-main"><strong>${esc(track.title)}</strong><span>${esc(track.artist || 'YouTube')}</span></div><div class="track-tags">${track.tags.map(tag => `<span class="track-tag">${esc(tag)}</span>`).join('')}</div><div class="track-buttons"><button type="button" class="edit-track-tags" data-edit-tags="${esc(track.id)}" aria-label="Editar tags de ${esc(track.title)}">Editar tags</button><button type="button" class="track-actions" data-remove="${esc(track.id)}" aria-label="Remover ${esc(track.title)}" title="Remover música">×</button></div></li>`
+  ).join('');
+
+  const now = getTrack();
+  $('#nowTitle').textContent = now?.title || 'Nenhuma música selecionada';
+  $('#nowMeta').textContent = now?.artist || 'Escolha uma faixa para começar';
+  $('#transitionToggle').checked = state.transition;
+  $('#volume').value = state.volume;
+  renderHooks.forEach(callback => callback());
+}
+
+function esc(value = '') {
+  return String(value).replace(/[&<>"']/g, character =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character])
+  );
+}
+
+function toast(text) {
+  const element = $('#toast');
+  element.textContent = text;
+  element.classList.add('show');
+  setTimeout(() => element.classList.remove('show'), 2600);
+}
+
+function modal(html) {
+  $('#modalRoot').innerHTML = `<div class="modal-backdrop"><form class="modal">${html}</form></div>`;
+  $('.modal-backdrop').addEventListener('click', event => {
+    if (event.target === event.currentTarget) closeModal();
+  });
+  $('.button-cancel')?.addEventListener('click', closeModal);
+}
+function closeModal() { $('#modalRoot').innerHTML = ''; }

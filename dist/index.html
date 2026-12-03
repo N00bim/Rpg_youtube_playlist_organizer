@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Mesa Sonora — controle suas trilhas de RPG com playlists, tags e transições suaves." />
-  <title>Mesa Sonora — trilhas para RPG</title>
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="description" content="Rpg Music Controler — controle suas trilhas de RPG com playlists, tags e transições suaves." />
+  <title>Rpg Music Controler</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -13,26 +15,24 @@
 <body>
   <main class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Mesa Sonora, início"><span class="brand-mark">♬</span><span>Mesa <i>Sonora</i></span></a>
+      <a class="brand" href="#" aria-label="Rpg Music Controler, início"><span class="brand-mark">♬</span><span>Rpg Music <i>Controler</i></span></a>
       <div class="session-chip"><span class="pulse"></span> SESSÃO EM ANDAMENTO</div>
-      <button id="newPlaylist" class="button button-primary">+ Nova playlist</button>
+      <button id="exportData" class="button button-outline">Salvar JSON</button>
+      <button id="importData" class="button button-outline">Importar JSON</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden />
     </header>
-
-    <section class="welcome">
-      <div><p class="eyebrow">SEU AMBIENTE DE CAMPANHA</p><h1>A trilha certa, no<br /><em>momento certo.</em></h1></div>
-      <div class="welcome-note">Construa a atmosfera da sua mesa.<br />Sem vídeos, sem distrações.</div>
-    </section>
 
     <div class="workspace">
       <aside class="sidebar">
-        <div class="side-heading"><span>PLAYLISTS</span><button id="sidebarNew" title="Criar playlist" aria-label="Criar playlist">+</button></div>
+        <div class="side-heading"><span>PLAYLISTS</span><div class="sidebar-create"><button id="newFolder" type="button" title="Criar pasta" aria-label="Criar pasta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6m-3-3h6"/></svg></button><button id="sidebarNew" type="button" title="Criar playlist" aria-label="Criar playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12M3 10h9M3 14h7M18 12v8m-4-4h8"/></svg></button></div></div>
         <nav id="playlistList" class="playlist-list" aria-label="Playlists"></nav>
         <div class="sidebar-footer"><span id="trackTotal">0 faixas</span><button id="manageTags">Gerenciar tags</button></div>
       </aside>
 
       <section class="content">
-        <div class="playlist-head"><div><p id="activeCount" class="eyebrow"></p><h2 id="activePlaylist">—</h2></div><button id="addTrack" class="button button-dark">+ Adicionar música</button></div>
-        <div id="tagFilters" class="tag-filters" aria-label="Filtrar por tag"></div>
+        <div class="playlist-head"><div><p id="activeCount" class="eyebrow"></p><div class="playlist-name-editor"><h2><button type="button" id="activePlaylist" title="Clique para editar o nome da playlist">—</button></h2><button type="button" id="editPlaylistName" aria-label="Editar nome da playlist" title="Editar nome">✎</button><form id="playlistNameForm" hidden><label class="sr-only" for="playlistNameInput">Nome da playlist</label><input id="playlistNameInput" maxlength="100" required><button type="submit" aria-label="Salvar nome">✓</button><button type="button" id="cancelPlaylistName" aria-label="Cancelar edição">×</button></form></div></div><div class="playlist-actions"><button id="deletePlaylist" class="button button-outline">Excluir playlist</button><button id="bulkTrack" class="button button-outline">Adicionar links em massa</button><button id="addTrack" class="button button-dark">+ Adicionar música</button></div></div>
+        <div class="sticky-filters"><div id="tagFilters" class="tag-filters" aria-label="Filtrar por tag"></div>
+        <div class="filter-actions"><button id="clearFilters" class="button button-outline icon-button" type="button" aria-label="Limpar filtros" title="Limpar filtros"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v5l-4 2v-7z"/><path d="m16 16 5 5m0-5-5 5"/></svg></button><button id="randomTrack" class="button button-outline icon-button" type="button" aria-label="Sortear música" title="Sortear música"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 5 10 9 10h6m-3-3 3 3-3 3M3 17h3c1.8 0 3-2 4-4m3-4c.7-1.2 1.5-2 2-2h6m-3-3 3 3-3 3"/></svg></button></div></div>
         <div id="emptyState" class="empty-state"><div class="empty-icon">♫</div><h3>Esta playlist está em silêncio</h3><p>Adicione uma música com um link do YouTube para começar.</p><button class="button button-primary empty-add">Adicionar música</button></div>
         <ol id="trackList" class="track-list" aria-label="Músicas"></ol>
       </section>
@@ -40,14 +40,25 @@
   </main>
 
   <section class="player-bar" aria-label="Player de música">
-    <div class="now-playing"><div class="cover"><span>♬</span></div><div><p id="nowTitle">Nenhuma música selecionada</p><small id="nowMeta">Escolha uma faixa para começar</small></div></div>
+    <div class="now-playing"><div class="cover"><span>♬</span></div><div><p id="nowTitle">Nenhuma música selecionada</p><small id="nowMeta">Escolha uma faixa para começar</small><small id="nowPlaylist" hidden></small></div></div>
     <div class="transport"><div class="transport-controls"><button id="previous" aria-label="Anterior">↶</button><button id="playToggle" class="play" aria-label="Tocar">▶</button><button id="next" aria-label="Próxima">↷</button></div><div class="progress-line"><span id="elapsed">0:00</span><input id="progress" type="range" min="0" max="100" value="0" aria-label="Progresso da música" /><span id="duration">0:00</span></div></div>
     <div class="player-options"><label class="transition"><input id="transitionToggle" type="checkbox" checked /><span class="switch"></span><span>Transição<br /><small>suave</small></span></label><div class="volume">◖ <input id="volume" type="range" min="0" max="100" value="70" aria-label="Volume" /> ◗</div></div>
   </section>
   <div id="youtubePlayers" aria-hidden="true"></div>
   <div id="modalRoot"></div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="https://www.youtube.com/iframe_api"></script>
   <script src="app.js"></script>
+  <script src="library.js"></script>
+  <script src="player.js"></script>
+  <script src="actions.js"></script>
+  <script src="bulk-tracks.js"></script>
+  <script src="remix.js"></script>
+  <script src="remix-editor.js"></script>
+  <script src="drag-tracks.js"></script>
+  <script src="playlist-edit.js"></script>
+  <script src="keyboard.js"></script>
+  <script src="folders.js"></script>
+  <script src="playback-indicators.js"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>
